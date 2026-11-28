@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Paper Atlas — A Journey in Four Folds</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --paper: #f5ecda;
+    --paper-edge: #e3d4b8;
+    --ink: #3c2a1e;
+    --ink-soft: rgba(60, 42, 30, 0.72);
+    --ink-rule: rgba(60, 42, 30, 0.28);
+    --accent: #b84a39;
+    --gold: #c98e2b;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #d9cfb8;
+    color: var(--ink);
+    font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+    overflow-x: hidden;
+  }
+  /* Fixed full-bleed 3D papercraft canvas mounted by harness.js */
+  body > canvas {
+    position: fixed !important;
+    inset: 0;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* Scrollable storybook editorial layer */
+  main {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .chapter {
+    min-height: 120vh;
+    display: flex;
+    align-items: center;
+    padding: 9vh 4.5vw;
+  }
+  .chapter.align-left  { justify-content: flex-start; }
+  .chapter.align-right { justify-content: flex-end; }
+
+  /* Handcrafted cardstock story sheet (references/paper-ui.md) */
+  .sheet {
+    pointer-events: auto;
+    position: relative;
+    width: min(340px, 42vw);
+    padding: 20px 22px 18px;
+    background:
+      radial-gradient(circle at 18% 12%, rgba(255, 251, 240, 0.65), transparent 60%),
+      radial-gradient(circle at 82% 88%, rgba(196, 172, 134, 0.25), transparent 55%),
+      var(--paper);
+    border: 1px solid var(--paper-edge);
+    box-shadow:
+      0 14px 32px rgba(48, 28, 14, 0.24),
+      0 3px 8px rgba(48, 28, 14, 0.14),
+      inset 1px 1px 0 rgba(255, 252, 244, 0.9);
+    transform: translateY(10px) rotate(-0.3deg);
+    opacity: 0.94;
+    transition: transform 0.6s cubic-bezier(.22,.9,.32,1), opacity 0.5s ease;
+  }
+  .chapter.align-right .sheet { transform: translateY(10px) rotate(0.3deg); }
+  .chapter.is-active .sheet { transform: translateY(0) rotate(0deg); opacity: 0.98; }
+
+  /* Atlas-plate double neatline inside the sheet */
+  .sheet::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 1.25px solid rgba(60, 42, 30, 0.4);
+    pointer-events: none;
+  }
+  .sheet::after {
+    content: "";
+    position: absolute;
+    inset: 9.5px;
+    border: 1px solid rgba(60, 42, 30, 0.16);
+    pointer-events: none;
+  }
+
+  .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 6px;
+    font-weight: 600;
+  }
+  .sheet h1, .sheet h2 {
+    margin: 0 0 8px;
+    font-weight: 400;
+    line-height: 1.16;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+  .sheet h1 { font-size: 24px; }
+  .sheet h2 { font-size: 21px; }
+  .rule {
+    width: 40px;
+    height: 1.5px;
+    background: var(--ink-rule);
+    margin: 9px 0 11px;
+  }
+  .sheet p {
+    margin: 0 0 9px;
+    font-size: 13px;
+    line-height: 1.56;
+    color: var(--ink-soft);
+  }
+  .sheet p:last-child { margin-bottom: 0; }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--ink-rule);
+    font-size: 10.5px;
+    font-style: italic;
+    color: var(--ink-soft);
+  }
+  .scroll-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--accent);
+    font-style: normal;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* Top-right cut-paper chapter bookmark bar (never overlaps story sheets!) */
+  .rail {
+    position: fixed;
+    right: 20px;
+    top: 16px;
+    z-index: 4;
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    background: rgba(245, 236, 218, 0.94);
+    border: 1px solid var(--paper-edge);
+    border-bottom: 2.5px solid transparent;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    box-shadow: 0 3px 10px rgba(48, 28, 14, 0.18);
+    opacity: 0.8;
+    transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+    cursor: pointer;
+  }
+  .tab:hover, .tab.active {
+    transform: translateY(-1px);
+    opacity: 1;
+    border-bottom-color: var(--accent);
+  }
+  .tab .num { font-weight: 700; color: var(--accent); }
+
+  /* Subtle top-left title plate */
+  .plate {
+    position: fixed;
+    left: 20px;
+    top: 16px;
+    z-index: 4;
+    padding: 6px 12px;
+    background: rgba(245, 236, 218, 0.94);
+    border: 1px solid var(--paper-edge);
+    box-shadow: 0 3px 10px rgba(48, 28, 14, 0.16);
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink);
+    pointer-events: none;
+  }
+
+  /* Hide UI cleanly in ?capture mode if desired */
+  body.capture-clean .rail,
+  body.capture-clean .plate { opacity: 0.95; }
+
+  @media (max-width: 720px) {
+    .chapter { align-items: flex-end; justify-content: center !important; padding: 6vh 5vw; }
+    .rail { display: none; }
+  }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "papercraft/": "./" } }</script>
+</head>
+<body>
+  <div class="plate">The Paper Atlas · Four Folds</div>
+
+  <nav class="rail" aria-label="Chapters">
+    <a class="tab active" href="#ch-1" data-ch="0"><span class="num">I</span> Meadow</a>
+    <a class="tab" href="#ch-2" data-ch="1"><span class="num">II</span> Canal</a>
+    <a class="tab" href="#ch-3" data-ch="2"><span class="num">III</span> Observatory</a>
+    <a class="tab" href="#ch-4" data-ch="3"><span class="num">IV</span> Pagoda</a>
+  </nav>
+
+  <main>
+    <section class="chapter align-right is-active" id="ch-1">
+      <article class="sheet">
+        <p class="eyebrow">Chapter I · Morning Light</p>
+        <h1>The Windmill Meadow</h1>
+        <div class="rule"></div>
+        <p>
+          Every world in the Paper Atlas begins flat on a single printed sheet.
+          As morning light crosses the meadow, scored cardstock hinges lift an octagonal
+          mill tower, turning four paper sails into the warm breeze.
+        </p>
+        <p>
+          Scroll gently downward to travel the inked road across four handcrafted
+          pop-up chapters—watching each fold rise as you arrive.
+        </p>
+        <div class="meta">
+          <span>Plate 01 · 08:30 AM</span>
+          <span class="scroll-cue">Scroll to unfold ↓</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="chapter align-left" id="ch-2">
+      <article class="sheet">
+        <p class="eyebrow">Chapter II · Golden Hour</p>
+        <h2>The Arched Canal Market</h2>
+        <div class="rule"></div>
+        <p>
+          Past the meadow ridge, a torn-paper canal winds between ochre townhouses
+          and striped awnings. An open-built timber bridge spans the turquoise water,
+          where painted barges bob gently on printed ripples.
+        </p>
+        <p>
+          The sun lowers toward golden hour, stretching warm amber shadows across
+          the market quay and its crates of coastal fruit.
+        </p>
+        <div class="meta">
+          <span>Plate 02 · 05:15 PM</span>
+          <span>Golden Hour</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="chapter align-right" id="ch-3">
+      <article class="sheet">
+        <p class="eyebrow">Chapter III · Twilight</p>
+        <h2>The Terracotta Observatory</h2>
+        <div class="rule"></div>
+        <p>
+          High above the canal, nested hillock sails lift a domed observatory
+          cut from layered cardstock slices. As dusk deepens to violet, arched
+          windows and streetlamps catch warm amber light.
+        </p>
+        <p>
+          Spiral paper smoke curls slowly from the astronomer's hearth while
+          a brass-printed telescope tilts toward the first evening stars.
+        </p>
+        <div class="meta">
+          <span>Plate 03 · 07:45 PM</span>
+          <span>Dusk</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="chapter align-left" id="ch-4">
+      <article class="sheet">
+        <p class="eyebrow">Chapter IV · Midnight</p>
+        <h2>The Lantern Pagoda</h2>
+        <div class="rule"></div>
+        <p>
+          At the journey's end, a three-tiered pagoda rises from a quiet lotus pond.
+          Warm lantern pools spill across the wooden moon jetty while paper fireflies
+          drift lazily above the indigo water.
+        </p>
+        <p>
+          Scroll back up anytime to watch the atlas fold and travel in reverse.
+        </p>
+        <div class="meta">
+          <span>Plate 04 · 11:20 PM</span>
+          <span class="scroll-cue">↑ Back to Morning</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="./scene.js"></script>
+</body>
+</html>
